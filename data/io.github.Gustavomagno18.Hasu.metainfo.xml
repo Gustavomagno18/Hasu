@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Gustavomagno18.Hasu</id>
+  <name>Hasu</name>
+  <summary>Ver Anime en Español Latino fácilmente</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <url type="homepage">https://github.com/Gustavomagno18/Hasu</url>
+  <url type="bugtracker">https://github.com/Gustavomagno18/Hasu/issues</url>
+
+  <description>
+    <p>Hasu es una interfaz GTK4/libadwaita para ani-cli-mx: busca anime, películas, series y doramas, elige el episodio y lo reproduce con mpv.</p>
+    <p>No incluye ni aloja contenido. Usa ani-cli-mx para consultar sitios de terceros; revisa las leyes de derechos de autor de tu país.</p>
+  </description>
+
+  <launchable type="desktop-id">io.github.Gustavomagno18.Hasu.desktop</launchable>
+
+  <screenshots>
+    <screenshot type="default">
+      <image width="1600" height="900">https://raw.githubusercontent.com/Gustavomagno18/Hasu/main/Preview-menu.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.3.0" date="2026-12-12">
+      <description>
+        <p>Novedades:</p>
+        <ul>
+          <li>Animes populares en el inicio, con portada, en dos filas con scroll lateral.</li>
+          <li>Botón para quitar animes de «Continuar viendo», con «Deshacer».</li>
+          <li>Portadas más grandes en resultados y en el historial.</li>
+          <li>Iconos de registro, GitHub e información en la barra superior, con diagnóstico en «Acerca de».</li>
+          <li>Los avisos de error ya no salen vacíos si el texto trae símbolos como &amp; o &lt;.</li>
+          <li>Cierre más seguro de ani-cli-mx y descargas solo por HTTPS.</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-12-10">
+      <description>
+        <p>Reescrita en Rust: un único binario nativo, sin intérprete de Python, y un dmenu falso mucho más ligero.</p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-11-03"/>
+  </releases>
+</component>

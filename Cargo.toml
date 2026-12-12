@@ -1,0 +1,36 @@
+[package]
+name = "hasu"
+version = "0.3.0"
+edition = "2021"
+description = "Interfaz gráfica GTK4/libadwaita para ani-cli-mx"
+license = "GPL-3.0-or-later"
+repository = "https://github.com/Gustavomagno18/Hasu"
+
+[lib]
+name = "hasu"
+path = "src/lib.rs"
+
+# Aplicación gráfica
+[[bin]]
+name = "hasu"
+path = "src/main.rs"
+
+# `dmenu` falso: no enlaza GTK, arranca en microsegundos y casi no usa memoria
+[[bin]]
+name = "hasu-dmenu"
+path = "src/bin/hasu-dmenu.rs"
+
+[dependencies]
+gtk = { package = "gtk4", version = "0.10", features = ["v4_10"] }
+adw = { package = "libadwaita", version = "0.8", features = ["v1_5"] }
+async-channel = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

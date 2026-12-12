@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/io/github/Gustavomagno18/Hasu/icons">
+    <file alias="scalable/actions/github-symbolic.svg">icons/scalable/actions/github-symbolic.svg</file>
+  </gresource>
+</gresources>
