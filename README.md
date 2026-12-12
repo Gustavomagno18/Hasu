@@ -38,7 +38,7 @@ fuera dmenu. Así las fuentes nuevas o arregladas en ani-cli-mx funcionan en Has
 
 Necesitarás instalar estos runtimes de Gnome:
 
-    flatpak install --user flathub org.gnome.Sdk//50 org.gnome.Platform//50
+    flatpak install --user flathub org.gnome.Sdk//51 org.gnome.Platform//51
 
 Luego ve a releases, descarga el archivo io.github.Gustavomagno18.Hasu.flatpak, ejecutalo con tu tienda favorita (Bazaar, Gnome software, etcétera)
 o instalalo desde la terminal en la carpeta donde lo descargaste con:
