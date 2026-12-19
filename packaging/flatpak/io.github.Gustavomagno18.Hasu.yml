@@ -9,7 +9,8 @@ runtime-version: '51'
 sdk: org.gnome.Sdk
 command: hasu
 
-# Compilador de Rust (se instala con: flatpak install flathub org.freedesktop.Sdk.Extension.rust-stable//25.08)
+# Asegurate de tener instalado:
+# flatpak install flathub org.freedesktop.Sdk.Extension.rust-stable//25.08
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 
@@ -20,14 +21,13 @@ finish-args:
   - --socket=fallback-x11
   - --socket=pulseaudio
   - --device=dri
-  - --env=LC_NUMERIC=C   # mpv lo necesita
+  - --env=LC_NUMERIC=C
 
 cleanup:
   - '*.la'
   - '*.a'
 
 modules:
-  # ---------- reproductor: mpv y sus dependencias ----------
   - name: uchardet
     buildsystem: cmake-ninja
     config-opts:
@@ -36,21 +36,16 @@ modules:
       - -DCMAKE_POLICY_VERSION_MINIMUM=3.5
     cleanup:
       - /bin
-      - /include
-      - /lib/pkgconfig
       - /share/man
     sources:
-      - type: archive
-        url: https://www.freedesktop.org/software/uchardet/releases/uchardet-0.0.8.tar.xz
-        sha256: e97a60cfc00a1c147a674b097bb1422abd9fa78a2d9ce3f3fdcc2e78a34ac5f0
+      - type: git
+        url: https://gitlab.freedesktop.org/uchardet/uchardet.git
+        tag: v0.0.8
 
   - name: libass
-    cleanup:
-      - /include
-      - /lib/pkgconfig
+    buildsystem: autotools
     config-opts:
       - --disable-static
-      - --enable-asm
       - --enable-harfbuzz
       - --enable-fontconfig
     sources:
@@ -61,8 +56,6 @@ modules:
 
   - name: ffmpeg
     cleanup:
-      - /include
-      - /lib/pkgconfig
       - /share/ffmpeg/examples
     config-opts:
       - --disable-debug
@@ -93,8 +86,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/FFmpeg/FFmpeg.git
-        commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
         tag: n9.0.2
+        commit: 946fcce07b6dcd0331c8cc609192aeff5e1924f8
 
   - name: libplacebo
     buildsystem: meson
@@ -110,7 +103,6 @@ modules:
         tag: v7.387.0
         commit: 275f7dea27924cdd34ab2e6c20e448b6bc4fab65
 
-  # libXpresent: lo pide mpv para X11 y el runtime no lo trae (igual que en el manifiesto oficial).
   - name: libXpresent
     buildsystem: autotools
     sources:
@@ -119,15 +111,13 @@ modules:
         tag: libXpresent-1.0.2
         commit: 4d92149372461bf575e8a09b1064a2884c38c3aa
 
-  # LuaJIT: el runtime no trae Lua y mpv (con -Dlua=enabled) lo necesita.
-  # Es el mismo módulo que usa el manifiesto oficial de mpv (flathub/shared-modules).
   - name: luajit
     no-autogen: true
     make-args:
       - BUILDMODE=dynamic
-      - PREFIX=${FLATPAK_DEST}
+      - PREFIX=/app
     make-install-args:
-      - PREFIX=${FLATPAK_DEST}
+      - PREFIX=/app
     cleanup:
       - /bin
       - /include
@@ -145,7 +135,7 @@ modules:
       - -Dbuild-date=false
       - -Dcplayer=true
       - -Dlibmpv=false
-      - -Dlua=enabled          # ani-cli-mx controla mpv con scripts Lua
+      - -Dlua=enabled
       - -Dalsa=enabled
       - -Dpulse=enabled
       - -Dpipewire=enabled
@@ -182,7 +172,6 @@ modules:
       - -Djavascript=disabled
       - -Dwerror=false
     cleanup:
-      # solo los archivos de mpv: así no se borra nada de Hasu
       - /share/applications/mpv.desktop
       - /share/icons/hicolor/*/apps/mpv*
       - /share/metainfo/mpv.metainfo.xml
@@ -196,7 +185,6 @@ modules:
         tag: v0.41.0
         commit: 41f6a645068483470267271e1d09966ca3b9f413
 
-  # ---------- yt-dlp (lo usa ani-cli-mx para resolver algunos enlaces) ----------
   - name: yt-dlp
     no-autogen: true
     no-make-install: true
@@ -204,14 +192,12 @@ modules:
       - yt-dlp
       - PYTHON=/usr/bin/python3
     post-install:
-      - install yt-dlp /app/bin
+      - install -Dm755 yt-dlp /app/bin/yt-dlp
     sources:
       - type: archive
         url: https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/yt-dlp.tar.gz
         sha256: 21f942d258d25cc4e60b4982a25c423460f0bebb835f38e6dfd1fcb140087f95
 
-  # ---------- ani-cli-mx ----------
-  # El lanzador busca el script en ../libexec/ani-cli-mx respecto de su carpeta.
   - name: ani-cli-mx
     buildsystem: simple
     build-commands:
@@ -221,11 +207,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/Gildedboy/ani-cli-mx.git
-        commit: e689e51ea5cb3fabefd12c63c0e10a3f31189bb7   # v3.0.10; cambialo al actualizar
+        commit: e689e51ea5cb3fabefd12c63c0e10a3f31189bb7
 
-  # ---------- Hasu ----------
-  # Para un repositorio propio se descargan los crates con red durante la compilación.
-  # Para Flathub haría falta un cargo-sources.json (flatpak-cargo-generator) y quitar --share=network.
   - name: hasu
     buildsystem: simple
     build-options:

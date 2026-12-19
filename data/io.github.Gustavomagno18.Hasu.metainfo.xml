@@ -2,7 +2,7 @@
 <component type="desktop-application">
   <id>io.github.Gustavomagno18.Hasu</id>
   <name>Hasu</name>
-  <summary>Ver Anime en Español Latino fácilmente</summary>
+  <summary>Ver Anime en Español Latino desde tu escritorio</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
 
@@ -24,7 +24,20 @@
 
   <content_rating type="oars-1.1"/>
 
+
   <releases>
+    <release version="0.3.1" date="2026-12-18">
+      <description>
+        <p>Novedades:</p>
+        <ul>
+          <li>Mejoras en el código</li>
+          <li>Ahora la opción de buscar otro contenido en un capitulo funciona correctamente con un menú para cada opción</li>
+          <li>Busqueda de Hunter x Hunter (2011) corregida</li>
+          <li>Descargas de capítulos más rápida disponible en más opciones de contenido</li>
+          <li>Versión para Windows en beta</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.3.0" date="2026-12-12">
       <description>
         <p>Novedades:</p>

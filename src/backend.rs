@@ -36,8 +36,8 @@ const MAX_LOG_LINES: usize = 2000;
 /// no conviene ser impaciente.
 const KILL_GRACE: Duration = Duration::from_secs(5);
 
-/// Filas de navegación de ani-cli-mx que la interfaz resuelve con sus propios botones.
-const NAV_LABELS: [&str; 7] = [
+/// Filas de navegación o de modo CLI que no aplican en la interfaz gráfica.
+const NAV_LABELS: [&str; 9] = [
     "buscar de nuevo",
     "volver al inicio",
     "salir",
@@ -45,6 +45,8 @@ const NAV_LABELS: [&str; 7] = [
     "volver a continuar viendo",
     "buscar contenido",
     "buscar otro anime",
+    "cerrar el reproductor anterior",
+    "no cerrar el reproductor anterior",
 ];
 
 /// Ruta de `ani-cli-mx`: `$HASU_CLI` o la primera que haya en el PATH.
@@ -80,7 +82,7 @@ pub fn find_dmenu_exe() -> io::Result<PathBuf> {
     }
 }
 
-/// Quita secuencias ANSI y retornos de carro, y recorta espacios.
+/// Quita secuencias ANSI/de terminal y caracteres de control, y recorta espacios.
 pub fn clean(text: &str) -> String {
     let b = text.as_bytes();
     let mut out = Vec::with_capacity(b.len());
@@ -88,10 +90,10 @@ pub fn clean(text: &str) -> String {
     while i < b.len() {
         match b[i] {
             0x1b => {
-                // CSI: ESC [ params(0-9;?)* intermedios( -/)* final(@-~)
+                // CSI: ESC [ params(0-9;<=>?)* intermedios( -/)* final(@-~)
                 if b.get(i + 1) == Some(&b'[') {
                     let mut j = i + 2;
-                    while j < b.len() && matches!(b[j], b'0'..=b'9' | b';' | b'?') {
+                    while j < b.len() && matches!(b[j], b'0'..=b'9' | b';' | b'<'..=b'?') {
                         j += 1;
                     }
                     while j < b.len() && (0x20..=0x2f).contains(&b[j]) {
@@ -102,15 +104,41 @@ pub fn clean(text: &str) -> String {
                         continue;
                     }
                 }
-                // ESC ( B
-                if b.get(i + 1) == Some(&b'(') && b.get(i + 2) == Some(&b'B') {
+                // OSC: ESC ] ... (BEL o ESC \)
+                if b.get(i + 1) == Some(&b']') {
+                    let mut j = i + 2;
+                    while j < b.len() {
+                        if b[j] == 0x07 {
+                            j += 1;
+                            break;
+                        }
+                        if b[j] == 0x1b && b.get(j + 1) == Some(&b'\\') {
+                            j += 2;
+                            break;
+                        }
+                        j += 1;
+                    }
+                    i = j;
+                    continue;
+                }
+                // ESC ( X / ESC ) X
+                if matches!(b.get(i + 1), Some(b'(' | b')')) && b.get(i + 2).is_some() {
                     i += 3;
                     continue;
+                }
+                // Secuencia corta de 2 bytes (ej. ESC 7, ESC 8, ESC =, ESC >)
+                if b.get(i + 1).is_some_and(|c| (0x20..=0x7e).contains(c)) {
+                    // Solo si no es texto normal tras un ESC suelto (ej. "ESC suelto \x1b y sigue")
+                    if matches!(b.get(i + 1), Some(b'7' | b'8' | b'=' | b'>' | b'c' | b'D' | b'E' | b'M')) {
+                        i += 2;
+                        continue;
+                    }
                 }
                 out.push(b[i]);
                 i += 1;
             }
             b'\r' => i += 1,
+            c if c < 0x20 && c != b'\t' => i += 1,
             c => {
                 out.push(c);
                 i += 1;
@@ -200,6 +228,10 @@ impl Menu {
 
     pub fn answer(&self, row: &Row) {
         self.send(Some(row.raw.clone()));
+    }
+
+    pub fn answer_text(&self, text: &str) {
+        self.send(Some(text.to_string()));
     }
 
     pub fn cancel(&self) {
@@ -537,6 +569,7 @@ mod tests {
         assert_eq!(clean("\x1b[32mhola\x1b[0m\r"), "hola");
         assert_eq!(clean("  \x1b[2K\x1b[1;33mBuscando…\x1b(B  "), "Buscando…");
         assert_eq!(clean("ESC suelto \x1b y sigue"), "ESC suelto \x1b y sigue");
+        assert_eq!(clean("\x1b7\x1b8\x1b]0;titulo\x07texto\x08"), "texto");
     }
 
     #[test]
@@ -552,13 +585,21 @@ mod tests {
 
     #[test]
     fn filas_y_navegacion() {
-        let lines = vec!["1 [ES] Naruto [JK]".to_string(), "4 Buscar de nuevo".to_string(), "7".to_string()];
+        let lines = vec![
+            "1 [ES] Naruto [JK]".to_string(),
+            "4 Buscar de nuevo".to_string(),
+            "7".to_string(),
+            "8 Cerrar el reproductor anterior".to_string(),
+            "9 No cerrar el reproductor anterior".to_string(),
+        ];
         let m = Menu::new("Selecciona: ", &lines, |_| {});
         assert_eq!(m.rows[0].label, "[ES] Naruto [JK]");
         assert!(!m.rows[0].is_nav());
         assert!(m.rows[1].is_nav());
         assert_eq!(m.rows[2].label, "7");
         assert_eq!(m.rows[2].raw, "7");
+        assert!(m.rows[3].is_nav());
+        assert!(m.rows[4].is_nav());
     }
 
     #[test]

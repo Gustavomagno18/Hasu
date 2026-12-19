@@ -1,0 +1,5 @@
+target/
+*.pyc
+__pycache__/
+*.AppImage
+*.flatpak

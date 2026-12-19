@@ -39,8 +39,9 @@ const MAX_PARALLEL_DOWNLOADS: usize = 3;
 /// El romaji de AniList a veces no se parece nada al nombre con que las fuentes
 /// listan el anime (p. ej. «Hagane no Renkinjutsushi: Fullmetal Alchemist»).
 /// Si otro anime popular te busca algo que no es, agrégalo aquí.
-const QUERY_OVERRIDES: [(&str, &str); 1] = [
+const QUERY_OVERRIDES: [(&str, &str); 2] = [
     ("Fullmetal Alchemist: Brotherhood", "Fullmetal Alchemist Brotherhood"),
+    ("Hunter x Hunter (2011)", "Hunter x Hunter"),
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -282,6 +283,13 @@ mod tests {
             cover_url: String::new(),
         };
         assert_eq!(apply_overrides(item).query, "Fullmetal Alchemist Brotherhood");
+        let hxh = Item {
+            id: 11061,
+            title: "Hunter x Hunter (2011)".into(),
+            query: "Hunter x Hunter (2011)".into(),
+            cover_url: String::new(),
+        };
+        assert_eq!(apply_overrides(hxh).query, "Hunter x Hunter");
         let other = Item { id: 1, title: "Naruto".into(), query: "Naruto".into(), cover_url: String::new() };
         assert_eq!(apply_overrides(other).query, "Naruto");
     }

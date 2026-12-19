@@ -55,6 +55,8 @@ fn page_title(kind: &Kind) -> &'static str {
         Kind::Player => "Reproduciendo",
         Kind::History => "Continuar viendo",
         Kind::Source => "Fuente",
+        Kind::Generic(p) if p.starts_with("tipo de contenido") => "Tipo de contenido",
+        Kind::Generic(p) if p.starts_with("buscar ") => "Buscar",
         Kind::Generic(_) => "Elegir",
     }
 }
@@ -75,6 +77,8 @@ struct MenuPage {
     stack: gtk::Stack,
     spinner: gtk::Spinner,
     status: gtk::Label,
+    prompt_label: gtk::Label,
+    prompt_entry: gtk::SearchEntry,
     info: gtk::Label,
     search: gtk::SearchEntry,
     listbox: gtk::ListBox,
@@ -144,6 +148,38 @@ impl MenuPage {
             .description("Ya no hay nada en «Continuar viendo».")
             .build();
         stack.add_named(&empty, Some("empty"));
+
+        // entrada de texto cuando ani-cli-mx pide un texto libre (ej. Buscar anime)
+        let prompt_label = gtk::Label::builder()
+            .label("Buscar")
+            .wrap(true)
+            .justify(gtk::Justification::Center)
+            .css_classes(["title-2"])
+            .build();
+        let prompt_entry = gtk::SearchEntry::builder()
+            .placeholder_text("Escribe qué quieres buscar…")
+            .hexpand(true)
+            .build();
+        let prompt_button = gtk::Button::builder()
+            .label("Buscar")
+            .halign(gtk::Align::Center)
+            .css_classes(["suggested-action", "pill"])
+            .build();
+        let prompt_box = gtk::Box::builder()
+            .orientation(gtk::Orientation::Vertical)
+            .spacing(16)
+            .valign(gtk::Align::Center)
+            .margin_start(18)
+            .margin_end(18)
+            .build();
+        prompt_box.append(&prompt_label);
+        prompt_box.append(&prompt_entry);
+        prompt_box.append(&prompt_button);
+        let prompt_clamp = adw::Clamp::builder()
+            .maximum_size(460)
+            .child(&prompt_box)
+            .build();
+        stack.add_named(&prompt_clamp, Some("prompt"));
 
         // lista
         let list_box = gtk::Box::new(gtk::Orientation::Vertical, 0);
@@ -215,6 +251,8 @@ impl MenuPage {
             stack,
             spinner,
             status,
+            prompt_label,
+            prompt_entry,
             info,
             search,
             listbox,
@@ -231,6 +269,20 @@ impl MenuPage {
             this.listbox.connect_row_activated(move |_, row| {
                 if let Some(p) = weak.upgrade() {
                     p.activated(row.index());
+                }
+            });
+        }
+        {
+            let weak = Rc::downgrade(&this);
+            this.prompt_entry.connect_activate(move |_| {
+                if let Some(p) = weak.upgrade() {
+                    p.submit_prompt();
+                }
+            });
+            let weak = Rc::downgrade(&this);
+            prompt_button.connect_clicked(move |_| {
+                if let Some(p) = weak.upgrade() {
+                    p.submit_prompt();
                 }
             });
         }
@@ -262,6 +314,20 @@ impl MenuPage {
         self.cover_widgets.borrow_mut().clear();
         while let Some(row) = self.listbox.first_child() {
             self.listbox.remove(&row);
+        }
+
+        if menu.rows.is_empty() {
+            let label = menu.prompt.trim_end_matches([':', ' ']);
+            self.prompt_label
+                .set_label(if label.is_empty() { "Buscar" } else { label });
+            self.prompt_entry.set_text("");
+            self.rows.replace(Vec::new());
+            self.remaining.set(0);
+            self.menu.replace(Some(menu));
+            self.stack.set_visible_child_name("prompt");
+            self.page.set_can_pop(true);
+            self.prompt_entry.grab_focus();
+            return;
         }
 
         let rows: Vec<Row> = menu.rows.iter().filter(|r| !r.is_nav()).cloned().collect();
@@ -456,12 +522,45 @@ impl MenuPage {
         let Some(row) = usize::try_from(index).ok().and_then(|i| self.rows.borrow().get(i).cloned()) else {
             return;
         };
+        if self.kind == Kind::Player && row.label.trim().eq_ignore_ascii_case("Descargar episodio actual") {
+            let missing_aria2 = backend::which("aria2c").is_none();
+            let missing_ytdlp = backend::which("yt-dlp").is_none();
+            if missing_aria2 || missing_ytdlp {
+                if let Some(w) = self.window.upgrade() {
+                    let mut missing = Vec::new();
+                    if missing_aria2 {
+                        missing.push("aria2");
+                    }
+                    if missing_ytdlp {
+                        missing.push("yt-dlp");
+                    }
+                    w.toast(&format!(
+                        "Para descargar episodios falta instalar: {}",
+                        missing.join(" y ")
+                    ));
+                }
+                return;
+            }
+        }
         self.set_loading(match self.kind {
             Kind::Episodes => "Preparando el episodio…",
             Kind::Results => "Cargando episodios…",
             _ => "Un momento…",
         });
         menu.answer(&row);
+    }
+
+    fn submit_prompt(&self) {
+        let text = self.prompt_entry.text().trim().to_string();
+        if text.is_empty() {
+            if let Some(w) = self.window.upgrade() {
+                w.toast("Escribe qué quieres buscar");
+            }
+            return;
+        }
+        let Some(menu) = self.menu.borrow().clone() else { return };
+        self.set_loading("Buscando…");
+        menu.answer_text(&text);
     }
 }
 
@@ -1037,12 +1136,10 @@ impl MainWindow {
             .release_notes_version(VERSION)
             .release_notes(
                 "<p>Novedades:</p><ul>\
-                 <li>Animes populares en el inicio, con portada, en dos filas con scroll lateral.</li>\
-                 <li>Botón para quitar animes de «Continuar viendo», con «Deshacer».</li>\
-                 <li>Portadas más grandes en resultados y en el historial.</li>\
-                 <li>Iconos de registro, GitHub e información en la barra superior.</li>\
-                 <li>Los avisos de error ya no salen vacíos si el texto trae «&amp;» o «&lt;».</li>\
-                 <li>Cierre más seguro de ani-cli-mx y descargas solo por HTTPS.</li></ul>",
+                 <li>Mejoras en el código</li>\
+                 <li>Ahora la opción de buscar otro contenido en un capitulo funciona correctamente con un menú para cada opción</li>\
+                 <li>Busqueda de Hunter x Hunter (2011) corregida</li>\
+                 <li>Descargas de capítulos más rápida disponible en más opciones de contenido</li></ul>",
             )
             .debug_info(self.debug_info())
             .debug_info_filename("hasu-informacion.txt")

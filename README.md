@@ -10,23 +10,6 @@ también la comodidad que ofrece para seguir viendo rápidamente tu contenido fa
   <img src="Preview-video.png" alt="Vista de Anime" width="45%" />
 </p>
 
-## Novedades
-
-- **Animes populares** en el menú principal, con portada. Un toque busca ese anime. La lista (AniList) se
-  guarda en `~/.cache/hasu/covers/popular.json` y se refresca como mucho cada 3 días; con la caché vigente
-  no hay ninguna petición de red al abrir la app, y si no hay red la sección simplemente no aparece.
-  Para ordenar por «lo más visto ahora» en vez de «los más populares», cambia `SORT` en `src/popular.rs`
-  a `TRENDING_DESC`.
-- **Quitar animes de «Continuar viendo»** con el botón de papelera de cada fila (con «Deshacer»).
-  Edita directamente el historial de ani-cli-mx (`~/.local/state/ani-cli-mx/ani-hsts`).
-
-- **Barra superior con tres iconos:** consola (registro de ani-cli-mx), GitHub (página del proyecto) e
-  información (diálogo «Acerca de» con novedades, créditos y una pestaña de diagnóstico con versiones,
-  rutas y herramientas detectadas, lista para copiar al reportar un problema).
-- **Portadas más grandes** en resultados y en «Continuar viendo», y los populares en dos filas con scroll lateral.
-- El icono de GitHub va embebido en el binario (`data/hasu.gresource`). Si cambias algo en `data/icons/`,
-  regénéralo con `data/build-resources.sh` (requiere `glib-compile-resources`).
-
 ## Cómo funciona
 
 No reescribe ningún scraper. Ejecuta `ani-cli-mx --dmenu` y pone delante en el `PATH` un `dmenu`
